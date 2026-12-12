@@ -13,14 +13,14 @@ Block order, left to right:
 4. Taj Mahal / India - firework `i4`
 5. Sydney Opera House / Australia - firework `i5`
 
-The display is divided with integer boundaries, producing column widths of
-51, 51, 52, 51 and 51 pixels. Each transparent 50x32 GIF is centered in its
-column. The five loops start at staggered phases, and the mask puts landmarks
-back in front of the fireworks.
+The display is divided into five blocks with widths of 51, 51, 52, 51 and 51
+pixels. Each transparent 50x32 GIF is centered in its block. The five loops
+start at staggered phases, and the mask puts landmarks back in front of the
+fireworks.
 
 ## Assets
 
-Add the two supplied 256x32 WebP images to `assets/` with these names:
+The two supplied 256x32 WebP images are included in `assets/`:
 
 - `assets/background.webp` - the complete landmark strip
 - `assets/background-mask.webp` - white over landmarks, black over sky
