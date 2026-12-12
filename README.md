@@ -25,9 +25,10 @@ The two supplied 256x32 WebP images are included in `assets/`:
 - `assets/background.webp` - the complete landmark strip
 - `assets/background-mask.webp` - white over landmarks, black over sky
 
-The five transparent looping firework GIFs are included under
-`assets/fireworks/`. The plugin loads all images locally; it does not use a
-network connection.
+The five looping firework GIFs are included under `assets/fireworks/`. Their
+white matte is cleared at frame edges as each GIF loads, preserving isolated
+white spark pixels and making the animations transparent over the background.
+The plugin loads all images locally; it does not use a network connection.
 
 ## Install
 
