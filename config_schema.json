@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "New Year's Tracker Configuration",
+  "description": "Configure the five landmark and fireworks timeline.",
+  "type": "object",
+  "properties": {
+    "enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Enable the New Year's Tracker display."
+    },
+    "firework_speed": {
+      "type": "number",
+      "default": 1.0,
+      "minimum": 0.25,
+      "maximum": 2.0,
+      "description": "Playback speed for all five looping firework animations."
+    }
+  }
+}
+
