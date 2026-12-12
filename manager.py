@@ -13,6 +13,7 @@ from src.plugin_system.base_plugin import BasePlugin
 
 CANVAS_SIZE = (256, 32)
 LANDMARK_COUNT = 5
+BLOCK_BOUNDARIES = (0, 51, 102, 154, 205, 256)
 FIREWORK_FILENAMES = ("i1.gif", "i2.gif", "i3.gif", "i4.gif", "i5.gif")
 FRAME_OFFSETS_MS = (0, 173, 346, 519, 692)
 
@@ -108,12 +109,10 @@ class NewYearsTrackerPlugin(BasePlugin):
         canvas = self.background.copy()
 
         for index, animation in enumerate(self.firework_animations):
-            block_left = index * CANVAS_SIZE[0] // LANDMARK_COUNT
-            block_right = (index + 1) * CANVAS_SIZE[0] // LANDMARK_COUNT
-            block_center = (block_left + block_right) / 2
+            block_left = BLOCK_BOUNDARIES[index]
+            block_right = BLOCK_BOUNDARIES[index + 1]
             firework = self._frame_at(animation, elapsed_ms, FRAME_OFFSETS_MS[index])
-            x = round(block_center - firework.width / 2)
-            x = max(0, min(CANVAS_SIZE[0] - firework.width, x))
+            x = block_left + (block_right - block_left - firework.width) // 2
             canvas.alpha_composite(firework, (x, 0))
 
         # The mask is white over the landmarks and black over the sky, so this
