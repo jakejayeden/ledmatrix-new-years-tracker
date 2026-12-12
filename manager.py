@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from collections import deque
 from pathlib import Path
 from typing import List, Sequence, Tuple
 
@@ -68,11 +69,68 @@ class NewYearsTrackerPlugin(BasePlugin):
                 frame = animation.convert("RGBA").copy()
                 if frame.size != (50, 32):
                     frame = frame.resize((50, 32), Image.Resampling.NEAREST)
+                frame = self._clear_border_matte(frame)
                 frames.append(frame)
                 delays.append(max(20, int(animation.info.get("duration", 100) or 100)))
         if not frames:
             raise ValueError(f"No frames found in {path.name}")
         return frames, delays
+
+    @staticmethod
+    def _clear_border_matte(frame: Image.Image) -> Image.Image:
+        """Make a flat white GIF matte transparent while preserving white sparks.
+
+        The generated firework GIFs have white, opaque canvases. Flood-filling
+        only white pixels connected to the image border removes that matte but
+        leaves isolated white highlights inside the bursts intact.
+        """
+        image = frame.convert("RGBA")
+        width, height = image.size
+        pixels = image.load()
+        corner = pixels[0, 0]
+        if corner[3] == 0:
+            return image
+
+        background = corner[:3]
+        tolerance = 24
+
+        def matches_background(x: int, y: int) -> bool:
+            pixel = pixels[x, y]
+            return pixel[3] > 0 and max(
+                abs(pixel[channel] - background[channel]) for channel in range(3)
+            ) <= tolerance
+
+        queue = deque()
+        seen = bytearray(width * height)
+
+        def enqueue(x: int, y: int) -> None:
+            index = y * width + x
+            if not seen[index]:
+                seen[index] = 1
+                queue.append((x, y))
+
+        for x in range(width):
+            enqueue(x, 0)
+            enqueue(x, height - 1)
+        for y in range(1, height - 1):
+            enqueue(0, y)
+            enqueue(width - 1, y)
+
+        while queue:
+            x, y = queue.popleft()
+            if not matches_background(x, y):
+                continue
+            red, green, blue, _ = pixels[x, y]
+            pixels[x, y] = (red, green, blue, 0)
+            if x > 0:
+                enqueue(x - 1, y)
+            if x + 1 < width:
+                enqueue(x + 1, y)
+            if y > 0:
+                enqueue(x, y - 1)
+            if y + 1 < height:
+                enqueue(x, y + 1)
+        return image
 
     def _load_assets(self) -> None:
         try:
