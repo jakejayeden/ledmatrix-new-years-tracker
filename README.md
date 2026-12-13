@@ -39,6 +39,11 @@ The plugin checks the Pi's system clock each second. Keep network time sync
 enabled for accurate activation. These are the fixed offsets requested for
 this event; daylight-saving changes are not applied.
 
+The tracker takes over the display from ten minutes before each activation
+until ten minutes after it, then normal plugin rotation resumes. If two
+takeover windows ever overlap, the tracker stays on screen until the later
+window ends. A restart during a window takes over for the remaining time.
+
 The **Run Firework Test** button in the plugin settings previews one panel at
 a time, every three seconds, moving from Sydney on the right to Hawaii on the
 left. It uses a monotonic clock and advances on rendered frames, so timing is
