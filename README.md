@@ -22,6 +22,28 @@ pixels. Each transparent 50x32 GIF is centered in its block. The five loops
 start at staggered phases, and the mask puts landmarks back in front of the
 fireworks.
 
+## Firework schedule
+
+Each panel's fireworks stay hidden until midnight on 2027-01-01 in that
+landmark's time zone. The schedule uses the requested fixed offsets from GMT:
+
+| Landmark | Offset | Activation time in GMT |
+| --- | --- | --- |
+| Sydney Opera House | GMT+11 | 2026-12-31 13:00 |
+| Taj Mahal | GMT+5:30 | 2026-12-31 18:30 |
+| Big Ben | GMT | 2027-01-01 00:00 |
+| Statue of Liberty (New York) | GMT-5 | 2027-01-01 05:00 |
+| Hawaii / Diamond Head | GMT-10 | 2027-01-01 10:00 |
+
+The plugin checks the Pi's system clock each second. Keep network time sync
+enabled for accurate activation. These are the fixed offsets requested for
+this event; daylight-saving changes are not applied.
+
+The **Run Firework Test** button in the plugin settings reveals a new panel
+every three seconds, moving from Sydney on the right to Hawaii on the left.
+The activations build up during the 15-second preview, then the real schedule
+continues to control which fireworks are visible.
+
 ## Assets
 
 The two supplied 256x32 WebP images are included in `assets/`:
