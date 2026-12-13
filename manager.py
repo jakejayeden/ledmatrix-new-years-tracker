@@ -241,19 +241,28 @@ class NewYearsTrackerPlugin(BasePlugin):
         # restores the original landmark pixels above the fireworks.
         canvas.alpha_composite(self.masked_foreground)
 
-        # Keep the greeting in the clear upper sky and draw it last so it is
-        # always the topmost layer in front of the fireworks and landmarks.
+        # Draw the countdown (and its caption) last so it stays above every
+        # firework and landmark. After midnight, keep the greeting on one line.
         draw = ImageDraw.Draw(canvas)
-        bounds = draw.textbbox((0, 0), self._display_text, font=self._greeting_font)
-        text_width = bounds[2] - bounds[0]
-        x = max(0, (CANVAS_SIZE[0] - text_width) // 2)
-        y = max(0, 1 - bounds[1])
-        draw.text(
-            (x, y),
-            self._display_text,
-            fill=(255, 255, 255, 255),
-            font=self._greeting_font,
-        )
+        lines = [self._display_text]
+        if self._display_text != GREETING_TEXT:
+            lines.append("TILL NEW YEAR")
+        metrics = [
+            draw.textbbox((0, 0), line, font=self._greeting_font)
+            for line in lines
+        ]
+        line_gap = 1
+        total_height = sum(bounds[3] - bounds[1] for bounds in metrics)
+        total_height += line_gap * (len(lines) - 1)
+        top = max(0, (CANVAS_SIZE[1] - total_height) // 2)
+        for line, bounds in zip(lines, metrics):
+            text_width = bounds[2] - bounds[0]
+            x = max(0, (CANVAS_SIZE[0] - text_width) // 2 - bounds[0])
+            y = top - bounds[1]
+            draw.text(
+                (x, y), line, fill=(255, 255, 255, 255), font=self._greeting_font
+            )
+            top += bounds[3] - bounds[1] + line_gap
         return canvas
 
     def update(self):
@@ -275,7 +284,9 @@ class NewYearsTrackerPlugin(BasePlugin):
         days, remainder = divmod(seconds_left, 24 * 60 * 60)
         hours, remainder = divmod(remainder, 60 * 60)
         minutes, seconds = divmod(remainder, 60)
-        self._display_text = f"{days:02d}:{hours:02d}:{minutes:02d}:{seconds:02d}"
+        self._display_text = (
+            f"{days:02d}D:{hours:02d}H:{minutes:02d}M:{seconds:02d}S"
+        )
 
     @staticmethod
     def _active_rotation_window_end(now_utc):
