@@ -56,6 +56,10 @@ class NewYearsTrackerPlugin(BasePlugin):
         self._display_text = COUNTDOWN_PLACEHOLDER
         self._greeting_font = ImageFont.load_default()
         self._active_fireworks = [False] * LANDMARK_COUNT
+        self._test_marker_signature = None
+        self._test_started_at = None
+        self._test_run_id = None
+        self._test_stage_seconds = TEST_STAGE_SECONDS
         self._asset_error = None
         self.background = None
         self.masked_foreground = None
@@ -203,6 +207,11 @@ class NewYearsTrackerPlugin(BasePlugin):
 
     def _compose_frame(self) -> Image.Image:
         elapsed_ms = (time.monotonic() - self._started_at) * 1000 * self.firework_speed
+        now_utc = datetime.now(timezone.utc)
+        self._active_fireworks = [
+            now_utc >= activation for activation in FIREWORK_ACTIVATION_UTC
+        ]
+        self._apply_test_sequence(time.monotonic())
         canvas = self.background.copy()
 
         for index, animation in enumerate(self.firework_animations):
@@ -238,11 +247,6 @@ class NewYearsTrackerPlugin(BasePlugin):
         now_utc = datetime.now(timezone.utc)
         now = now_utc.astimezone(self._timezone)
 
-        self._active_fireworks = [
-            now_utc >= activation for activation in FIREWORK_ACTIVATION_UTC
-        ]
-        self._apply_test_sequence()
-
         remaining = (self._new_year - now).total_seconds()
         if remaining <= 0:
             self._display_text = GREETING_TEXT
@@ -256,25 +260,53 @@ class NewYearsTrackerPlugin(BasePlugin):
         minutes, seconds = divmod(remainder, 60)
         self._display_text = f"{days:02d}:{hours:02d}:{minutes:02d}:{seconds:02d}"
 
-    def _apply_test_sequence(self):
-        """Temporarily reveal fireworks from Sydney back to Hawaii."""
+    def _apply_test_sequence(self, now_monotonic):
+        """Show one test panel at a time, using the display frame clock.
+
+        The action writes a marker atomically. Its file timestamp is checked
+        on each rendered frame, while the JSON is read only for a new test.
+        This keeps the preview in sync with the animation refresh rather than
+        the one-second countdown update interval.
+        """
         try:
-            with TEST_MARKER_PATH.open("r", encoding="utf-8") as marker_file:
-                marker = json.load(marker_file)
-            started_at = float(marker["started_at"])
-            stage_seconds = float(marker.get("stage_seconds", TEST_STAGE_SECONDS))
-        except (OSError, ValueError, TypeError, KeyError):
+            stat = TEST_MARKER_PATH.stat()
+            signature = (stat.st_mtime_ns, stat.st_size)
+        except OSError:
+            self._test_marker_signature = None
+            self._test_started_at = None
+            self._test_run_id = None
             return
 
-        if stage_seconds <= 0:
+        if signature != self._test_marker_signature:
+            try:
+                with TEST_MARKER_PATH.open("r", encoding="utf-8") as marker_file:
+                    marker = json.load(marker_file)
+                started_at = float(marker["started_at_monotonic"])
+                run_id = str(marker["run_id"])
+                stage_seconds = float(marker.get("stage_seconds", TEST_STAGE_SECONDS))
+                if stage_seconds <= 0:
+                    raise ValueError("stage_seconds must be positive")
+            except (OSError, ValueError, TypeError, KeyError):
+                self._test_marker_signature = signature
+                self._test_started_at = None
+                self._test_run_id = None
+                return
+
+            self._test_marker_signature = signature
+            self._test_started_at = started_at
+            self._test_run_id = run_id
+            self._test_stage_seconds = stage_seconds
+
+        if self._test_started_at is None:
             return
-        elapsed = time.time() - started_at
-        if elapsed < 0 or elapsed >= stage_seconds * len(TEST_SEQUENCE):
+        elapsed = now_monotonic - self._test_started_at
+        total_duration = self._test_stage_seconds * len(TEST_SEQUENCE)
+        if elapsed < 0 or elapsed >= total_duration:
             return
 
-        active_count = min(len(TEST_SEQUENCE), int(elapsed // stage_seconds) + 1)
-        for index in TEST_SEQUENCE[:active_count]:
-            self._active_fireworks[index] = True
+        stage = min(len(TEST_SEQUENCE) - 1, int(elapsed // self._test_stage_seconds))
+        self._active_fireworks = [False] * LANDMARK_COUNT
+        self._active_fireworks[TEST_SEQUENCE[stage]] = True
 
     def display(self, force_clear=False):
         target = self.display_manager.image
