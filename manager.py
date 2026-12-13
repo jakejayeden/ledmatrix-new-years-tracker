@@ -4,12 +4,19 @@ from __future__ import annotations
 
 import time
 from collections import deque
+from datetime import datetime, timezone
+from math import ceil
 from pathlib import Path
 from typing import List, Sequence, Tuple
 
 from PIL import Image, ImageDraw, ImageFont
 
 from src.plugin_system.base_plugin import BasePlugin
+
+try:
+    from zoneinfo import ZoneInfo
+except ImportError:  # pragma: no cover - only for older Python runtimes
+    ZoneInfo = None
 
 
 CANVAS_SIZE = (256, 32)
@@ -18,6 +25,7 @@ BLOCK_BOUNDARIES = (0, 51, 102, 154, 205, 256)
 FIREWORK_FILENAMES = ("i1.gif", "i2.gif", "i3.gif", "i4.gif", "i5.gif")
 FRAME_OFFSETS_MS = (0, 173, 346, 519, 692)
 GREETING_TEXT = "HAPPY NEW YEAR, 2027"
+COUNTDOWN_PLACEHOLDER = "00:00:00:00"
 
 
 class NewYearsTrackerPlugin(BasePlugin):
@@ -31,11 +39,28 @@ class NewYearsTrackerPlugin(BasePlugin):
         super().__init__(plugin_id, config, display_manager, cache_manager, plugin_manager)
         self.firework_speed = self._read_speed(config or {})
         self._started_at = time.monotonic()
+        self._timezone = self._load_timezone()
+        self._new_year = datetime(2027, 1, 1, 0, 0, 0, tzinfo=self._timezone)
+        self._display_text = COUNTDOWN_PLACEHOLDER
+        self._greeting_font = ImageFont.load_default()
         self._asset_error = None
         self.background = None
         self.masked_foreground = None
         self.firework_animations: List[Tuple[List[Image.Image], List[int]]] = []
         self._load_assets()
+        self.update()
+
+    def _load_timezone(self):
+        if ZoneInfo is not None:
+            try:
+                return ZoneInfo("Europe/London")
+            except Exception as error:
+                self.logger.warning("Europe/London timezone data unavailable: %s", error)
+        return timezone.utc
+
+    def get_update_interval(self):
+        """Refresh the system clock once per second for the countdown."""
+        return 1
 
     @staticmethod
     def _read_speed(config):
@@ -181,17 +206,33 @@ class NewYearsTrackerPlugin(BasePlugin):
         # Keep the greeting in the clear upper sky and draw it last so it is
         # always the topmost layer in front of the fireworks and landmarks.
         draw = ImageDraw.Draw(canvas)
-        font = ImageFont.load_default()
-        bounds = draw.textbbox((0, 0), GREETING_TEXT, font=font)
+        bounds = draw.textbbox((0, 0), self._display_text, font=self._greeting_font)
         text_width = bounds[2] - bounds[0]
         x = max(0, (CANVAS_SIZE[0] - text_width) // 2)
         y = max(0, 1 - bounds[1])
-        draw.text((x, y), GREETING_TEXT, fill=(255, 255, 255, 255), font=font)
+        draw.text(
+            (x, y),
+            self._display_text,
+            fill=(255, 255, 255, 255),
+            font=self._greeting_font,
+        )
         return canvas
 
     def update(self):
-        """No network data is needed; animation timing is local."""
-        return None
+        """Read the Pi system clock and refresh the London countdown each second."""
+        now = datetime.now(self._timezone)
+        remaining = (self._new_year - now).total_seconds()
+        if remaining <= 0:
+            self._display_text = GREETING_TEXT
+            return
+
+        # Round up so 00:00:01 remains visible until the target instant, then
+        # show the greeting at or after London midnight.
+        seconds_left = max(1, ceil(remaining))
+        days, remainder = divmod(seconds_left, 24 * 60 * 60)
+        hours, remainder = divmod(remainder, 60 * 60)
+        minutes, seconds = divmod(remainder, 60)
+        self._display_text = f"{days:02d}:{hours:02d}:{minutes:02d}:{seconds:02d}"
 
     def display(self, force_clear=False):
         target = self.display_manager.image
