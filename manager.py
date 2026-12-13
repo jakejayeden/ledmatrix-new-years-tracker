@@ -89,7 +89,7 @@ class NewYearsTrackerPlugin(BasePlugin):
         return timezone.utc
 
     def get_update_interval(self):
-        """Refresh the system clock once per second for the countdown."""
+        """Check scheduled plugin rotation takeovers once per second."""
         return 1
 
     @staticmethod
@@ -221,6 +221,7 @@ class NewYearsTrackerPlugin(BasePlugin):
     def _compose_frame(self) -> Image.Image:
         elapsed_ms = (time.monotonic() - self._started_at) * 1000 * self.firework_speed
         now_utc = datetime.now(timezone.utc)
+        self._refresh_countdown(now_utc)
         self._active_fireworks = [
             now_utc >= activation for activation in FIREWORK_ACTIVATION_UTC
         ]
@@ -256,11 +257,13 @@ class NewYearsTrackerPlugin(BasePlugin):
         return canvas
 
     def update(self):
-        """Refresh the London countdown and each landmark's timed activation."""
+        """Check whether a landmark window should take over plugin rotation."""
         now_utc = datetime.now(timezone.utc)
-        now = now_utc.astimezone(self._timezone)
         self._manage_rotation_window(now_utc)
 
+    def _refresh_countdown(self, now_utc):
+        """Render countdown digits from the current clock, without timer drift."""
+        now = now_utc.astimezone(self._timezone)
         remaining = (self._new_year - now).total_seconds()
         if remaining <= 0:
             self._display_text = GREETING_TEXT
