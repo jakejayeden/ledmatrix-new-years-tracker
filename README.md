@@ -4,9 +4,10 @@ A five-block timeline for a 256x32 LEDMatrix display. Each block shows a
 landmark over the shared night-sky background and plays its own firework loop.
 After the fireworks are composited, the matching mask restores the original
 landmark pixels in front of them. A white countdown to 2027-01-01 00:00
-Europe/London is drawn over the scene before midnight as
-`00D:00H:00M:00S TILL NEW YEAR`. At or after midnight it switches to the
-white **HAPPY NEW YEAR, 2027** greeting. The countdown reads
+Europe/London is drawn over the scene before midnight as a whole-day count
+(`X DAYS TILL NEW YEAR`) until less than 24 hours remain, then as
+`00H:00M:00S TILL NEW YEAR`. At or after midnight it switches to the white
+**HAPPY NEW YEAR, 2027** greeting. The countdown reads
 the Pi's system clock while each display frame is rendered, so its seconds
 stay aligned to the system clock instead of decrementing a stored timer. Keep
 network time sync enabled on the Pi.
