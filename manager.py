@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import tempfile
 import time
 from collections import deque
 from datetime import datetime, timezone
@@ -26,6 +28,16 @@ FIREWORK_FILENAMES = ("i1.gif", "i2.gif", "i3.gif", "i4.gif", "i5.gif")
 FRAME_OFFSETS_MS = (0, 173, 346, 519, 692)
 GREETING_TEXT = "HAPPY NEW YEAR, 2027"
 COUNTDOWN_PLACEHOLDER = "00:00:00:00"
+FIREWORK_ACTIVATION_UTC = (
+    datetime(2027, 1, 1, 10, 0, tzinfo=timezone.utc),  # Hawaii, GMT-10
+    datetime(2027, 1, 1, 5, 0, tzinfo=timezone.utc),   # New York, GMT-5
+    datetime(2027, 1, 1, 0, 0, tzinfo=timezone.utc),   # London, GMT
+    datetime(2026, 12, 31, 18, 30, tzinfo=timezone.utc),  # India, GMT+5:30
+    datetime(2026, 12, 31, 13, 0, tzinfo=timezone.utc),   # Sydney, GMT+11
+)
+TEST_SEQUENCE = (4, 3, 2, 1, 0)  # Sydney to Hawaii, right to left
+TEST_STAGE_SECONDS = 3
+TEST_MARKER_PATH = Path(tempfile.gettempdir()) / "ledmatrix-new-years-tracker-test.json"
 
 
 class NewYearsTrackerPlugin(BasePlugin):
@@ -43,6 +55,7 @@ class NewYearsTrackerPlugin(BasePlugin):
         self._new_year = datetime(2027, 1, 1, 0, 0, 0, tzinfo=self._timezone)
         self._display_text = COUNTDOWN_PLACEHOLDER
         self._greeting_font = ImageFont.load_default()
+        self._active_fireworks = [False] * LANDMARK_COUNT
         self._asset_error = None
         self.background = None
         self.masked_foreground = None
@@ -193,6 +206,8 @@ class NewYearsTrackerPlugin(BasePlugin):
         canvas = self.background.copy()
 
         for index, animation in enumerate(self.firework_animations):
+            if not self._active_fireworks[index]:
+                continue
             block_left = BLOCK_BOUNDARIES[index]
             block_right = BLOCK_BOUNDARIES[index + 1]
             firework = self._frame_at(animation, elapsed_ms, FRAME_OFFSETS_MS[index])
@@ -219,8 +234,15 @@ class NewYearsTrackerPlugin(BasePlugin):
         return canvas
 
     def update(self):
-        """Read the Pi system clock and refresh the London countdown each second."""
-        now = datetime.now(self._timezone)
+        """Refresh the London countdown and each landmark's timed activation."""
+        now_utc = datetime.now(timezone.utc)
+        now = now_utc.astimezone(self._timezone)
+
+        self._active_fireworks = [
+            now_utc >= activation for activation in FIREWORK_ACTIVATION_UTC
+        ]
+        self._apply_test_sequence()
+
         remaining = (self._new_year - now).total_seconds()
         if remaining <= 0:
             self._display_text = GREETING_TEXT
@@ -233,6 +255,26 @@ class NewYearsTrackerPlugin(BasePlugin):
         hours, remainder = divmod(remainder, 60 * 60)
         minutes, seconds = divmod(remainder, 60)
         self._display_text = f"{days:02d}:{hours:02d}:{minutes:02d}:{seconds:02d}"
+
+    def _apply_test_sequence(self):
+        """Temporarily reveal fireworks from Sydney back to Hawaii."""
+        try:
+            with TEST_MARKER_PATH.open("r", encoding="utf-8") as marker_file:
+                marker = json.load(marker_file)
+            started_at = float(marker["started_at"])
+            stage_seconds = float(marker.get("stage_seconds", TEST_STAGE_SECONDS))
+        except (OSError, ValueError, TypeError, KeyError):
+            return
+
+        if stage_seconds <= 0:
+            return
+        elapsed = time.time() - started_at
+        if elapsed < 0 or elapsed >= stage_seconds * len(TEST_SEQUENCE):
+            return
+
+        active_count = min(len(TEST_SEQUENCE), int(elapsed // stage_seconds) + 1)
+        for index in TEST_SEQUENCE[:active_count]:
+            self._active_fireworks[index] = True
 
     def display(self, force_clear=False):
         target = self.display_manager.image
