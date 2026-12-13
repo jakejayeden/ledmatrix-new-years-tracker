@@ -7,7 +7,9 @@ landmark pixels in front of them. A white countdown to 2027-01-01 00:00
 Europe/London is drawn over the scene before midnight; it uses
 `days:hours:minutes:seconds`. At or after midnight it switches to the white
 **HAPPY NEW YEAR, 2027** greeting. The countdown reads the Pi's system clock
-every second, so keep network time sync enabled on the Pi.
+while each display frame is rendered, so its seconds stay aligned to the
+system clock instead of decrementing a stored timer. Keep network time sync
+enabled on the Pi.
 
 Block order, left to right:
 
