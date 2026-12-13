@@ -7,7 +7,7 @@ from collections import deque
 from pathlib import Path
 from typing import List, Sequence, Tuple
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 from src.plugin_system.base_plugin import BasePlugin
 
@@ -17,6 +17,7 @@ LANDMARK_COUNT = 5
 BLOCK_BOUNDARIES = (0, 51, 102, 154, 205, 256)
 FIREWORK_FILENAMES = ("i1.gif", "i2.gif", "i3.gif", "i4.gif", "i5.gif")
 FRAME_OFFSETS_MS = (0, 173, 346, 519, 692)
+GREETING_TEXT = "HAPPY NEW YEAR, 2027"
 
 
 class NewYearsTrackerPlugin(BasePlugin):
@@ -176,6 +177,16 @@ class NewYearsTrackerPlugin(BasePlugin):
         # The mask is white over the landmarks and black over the sky, so this
         # restores the original landmark pixels above the fireworks.
         canvas.alpha_composite(self.masked_foreground)
+
+        # Keep the greeting in the clear upper sky and draw it last so it is
+        # always the topmost layer in front of the fireworks and landmarks.
+        draw = ImageDraw.Draw(canvas)
+        font = ImageFont.load_default()
+        bounds = draw.textbbox((0, 0), GREETING_TEXT, font=font)
+        text_width = bounds[2] - bounds[0]
+        x = max(0, (CANVAS_SIZE[0] - text_width) // 2)
+        y = max(0, 1 - bounds[1])
+        draw.text((x, y), GREETING_TEXT, fill=(255, 255, 255, 255), font=font)
         return canvas
 
     def update(self):
