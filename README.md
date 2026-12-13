@@ -71,6 +71,10 @@ and restart LEDMatrix.
 Enable **New Year's Tracker** in the plugin configuration. `firework_speed`
 accepts values from 0.25x to 2x and defaults to 1x.
 
+`display_duration` controls how long the plugin appears during normal
+rotation. It defaults to 15 seconds and accepts values from 1 to 300 seconds.
+The scheduled New Year takeover windows are independent of this duration.
+
 ## Compatibility
 
 The design canvas is exactly 256x32. On other logical panel sizes, the plugin
