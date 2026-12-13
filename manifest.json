@@ -1,7 +1,7 @@
 {
   "id": "new-years-tracker",
   "name": "New Year's Tracker",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": "jakejayeden",
   "description": "A 256x32 New Year timeline with five landmark panels and independent looping fireworks.",
   "entry_point": "manager.py",
@@ -28,6 +28,12 @@
   "compatible_versions": [">=2.0.0"],
   "license": "GPL-3.0-or-later",
   "versions": [
+    {
+      "version": "1.1.1",
+      "released": "2026-12-13",
+      "ledmatrix_min_version": "2.0.0",
+      "notes": "Add a small vertical gap between the countdown and its caption."
+    },
     {
       "version": "1.1.0",
       "released": "2026-12-13",
