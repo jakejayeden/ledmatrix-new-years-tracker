@@ -1,7 +1,7 @@
 {
   "id": "new-years-tracker",
   "name": "New Year's Tracker",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "jakejayeden",
   "description": "A 256x32 New Year timeline with five landmark panels and independent looping fireworks.",
   "entry_point": "manager.py",
@@ -15,6 +15,12 @@
   "compatible_versions": [">=2.0.0"],
   "license": "GPL-3.0-or-later",
   "versions": [
+    {
+      "version": "1.0.3",
+      "released": "2026-12-13",
+      "ledmatrix_min_version": "2.0.0",
+      "notes": "Add a centered white Happy New Year, 2027 greeting above the landmark and firework layers."
+    },
     {
       "version": "1.0.2",
       "released": "2026-12-12",
@@ -34,6 +40,6 @@
       "notes": "Initial release: five masked landmark panels with staggered looping fireworks."
     }
   ],
-  "last_updated": "2026-12-12"
+  "last_updated": "2026-12-13"
 }
 
