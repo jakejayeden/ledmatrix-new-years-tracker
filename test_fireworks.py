@@ -4,6 +4,7 @@ import json
 import os
 import tempfile
 import time
+import uuid
 from pathlib import Path
 
 
@@ -13,10 +14,13 @@ STAGE_SECONDS = 3
 
 def main():
     marker = {
-        "started_at": time.time(),
+        "started_at_monotonic": time.monotonic(),
+        "run_id": uuid.uuid4().hex,
         "stage_seconds": STAGE_SECONDS,
     }
-    temporary_path = MARKER_PATH.with_suffix(".tmp")
+    temporary_path = MARKER_PATH.with_name(
+        f".{MARKER_PATH.name}.{os.getpid()}.tmp"
+    )
     with temporary_path.open("w", encoding="utf-8") as marker_file:
         json.dump(marker, marker_file)
         marker_file.flush()
@@ -24,7 +28,7 @@ def main():
     os.replace(temporary_path, MARKER_PATH)
     print(
         "Firework test started: Sydney, India, UK, New York, then Hawaii; "
-        f"one new landmark every {STAGE_SECONDS} seconds."
+        f"one landmark at a time, {STAGE_SECONDS} seconds each."
     )
 
 
