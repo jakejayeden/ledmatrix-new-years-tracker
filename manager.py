@@ -5,8 +5,9 @@ from __future__ import annotations
 import json
 import tempfile
 import time
+import uuid
 from collections import deque
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from math import ceil
 from pathlib import Path
 from typing import List, Sequence, Tuple
@@ -37,6 +38,9 @@ FIREWORK_ACTIVATION_UTC = (
 )
 TEST_SEQUENCE = (4, 3, 2, 1, 0)  # Sydney to Hawaii, right to left
 TEST_STAGE_SECONDS = 3
+ROTATION_WINDOW_BEFORE = timedelta(minutes=10)
+ROTATION_WINDOW_AFTER = timedelta(minutes=10)
+ROTATION_RETRY_SECONDS = 30
 TEST_MARKER_PATH = Path(tempfile.gettempdir()) / "ledmatrix-new-years-tracker-test.json"
 
 
@@ -60,6 +64,15 @@ class NewYearsTrackerPlugin(BasePlugin):
         self._test_started_at = None
         self._test_run_id = None
         self._test_stage_seconds = TEST_STAGE_SECONDS
+        self._rotation_window_end = None
+        self._rotation_retry_at = 0.0
+        self._rotation_request = getattr(self, "request_on_demand", None)
+        self._rotation_cache_set = getattr(self.cache_manager, "set", None)
+        if not callable(self._rotation_request) and not callable(self._rotation_cache_set):
+            self.logger.warning(
+                "Scheduled rotation pause is unavailable: no on-demand API "
+                "or legacy display request mailbox"
+            )
         self._asset_error = None
         self.background = None
         self.masked_foreground = None
@@ -246,6 +259,7 @@ class NewYearsTrackerPlugin(BasePlugin):
         """Refresh the London countdown and each landmark's timed activation."""
         now_utc = datetime.now(timezone.utc)
         now = now_utc.astimezone(self._timezone)
+        self._manage_rotation_window(now_utc)
 
         remaining = (self._new_year - now).total_seconds()
         if remaining <= 0:
@@ -259,6 +273,67 @@ class NewYearsTrackerPlugin(BasePlugin):
         hours, remainder = divmod(remainder, 60 * 60)
         minutes, seconds = divmod(remainder, 60)
         self._display_text = f"{days:02d}:{hours:02d}:{minutes:02d}:{seconds:02d}"
+
+    @staticmethod
+    def _active_rotation_window_end(now_utc):
+        """Return the end of any active ten-minutes-before/after window."""
+        active_ends = [
+            activation + ROTATION_WINDOW_AFTER
+            for activation in FIREWORK_ACTIVATION_UTC
+            if activation - ROTATION_WINDOW_BEFORE <= now_utc
+            < activation + ROTATION_WINDOW_AFTER
+        ]
+        return max(active_ends) if active_ends else None
+
+    def _manage_rotation_window(self, now_utc):
+        """Pin this plugin during each landmark's 20-minute New Year window."""
+        window_end = self._active_rotation_window_end(now_utc)
+        if window_end is None:
+            self._rotation_window_end = None
+            return
+        if self._rotation_window_end == window_end:
+            return
+        if not callable(self._rotation_request) and not callable(self._rotation_cache_set):
+            return
+
+        now_monotonic = time.monotonic()
+        if now_monotonic < self._rotation_retry_at:
+            return
+
+        duration = max(1.0, (window_end - now_utc).total_seconds())
+        try:
+            if callable(self._rotation_request):
+                request_id = self._rotation_request(
+                    mode="new_years_tracker",
+                    duration=duration,
+                    pinned=True,
+                )
+            else:
+                request_id = str(uuid.uuid4())
+                self._rotation_cache_set("display_on_demand_request", {
+                    "request_id": request_id,
+                    "action": "start",
+                    "plugin_id": self.plugin_id,
+                    "mode": "new_years_tracker",
+                    "duration": duration,
+                    "pinned": True,
+                    "timestamp": time.time(),
+                })
+        except Exception as error:
+            self.logger.warning("Could not pause rotation for New Year window: %s", error)
+            self._rotation_retry_at = now_monotonic + ROTATION_RETRY_SECONDS
+            return
+
+        if request_id is None:
+            self.logger.debug("Rotation pause request was not accepted; will retry")
+            self._rotation_retry_at = now_monotonic + ROTATION_RETRY_SECONDS
+            return
+
+        self._rotation_window_end = window_end
+        self.logger.info(
+            "Paused plugin rotation for New Year window until %s UTC",
+            window_end.isoformat(),
+        )
 
     def _apply_test_sequence(self, now_monotonic):
         """Show one test panel at a time, using the display frame clock.
