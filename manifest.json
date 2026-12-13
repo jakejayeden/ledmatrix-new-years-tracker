@@ -1,7 +1,7 @@
 {
   "id": "new-years-tracker",
   "name": "New Year's Tracker",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "author": "jakejayeden",
   "description": "A 256x32 New Year timeline with five landmark panels and independent looping fireworks.",
   "entry_point": "manager.py",
@@ -12,9 +12,28 @@
   "update_interval": 1,
   "default_duration": 30,
   "config_schema": "config_schema.json",
+  "web_ui_actions": [
+    {
+      "id": "test-fireworks",
+      "type": "script",
+      "title": "Test Fireworks",
+      "description": "Temporarily reveal each landmark's fireworks in sequence, from right to left.",
+      "button_text": "Run Firework Test",
+      "icon": "fas fa-fire",
+      "color": "yellow",
+      "script": "test_fireworks.py",
+      "section_description": "Preview the five firework loops on the display."
+    }
+  ],
   "compatible_versions": [">=2.0.0"],
   "license": "GPL-3.0-or-later",
   "versions": [
+    {
+      "version": "1.0.5",
+      "released": "2026-12-13",
+      "ledmatrix_min_version": "2.0.0",
+      "notes": "Activate each landmark's fireworks at its local New Year, and add a right-to-left firework test button."
+    },
     {
       "version": "1.0.4",
       "released": "2026-12-13",
