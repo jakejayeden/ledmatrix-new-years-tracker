@@ -1,7 +1,7 @@
 {
   "id": "new-years-tracker",
   "name": "New Year's Tracker",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "author": "jakejayeden",
   "description": "A 256x32 New Year timeline with five landmark panels and independent looping fireworks.",
   "entry_point": "manager.py",
@@ -10,7 +10,7 @@
   "tags": ["new-year", "fireworks", "animation", "landmarks", "256x32"],
   "display_modes": ["new_years_tracker"],
   "update_interval": 1,
-  "default_duration": 30,
+  "default_duration": 15,
   "config_schema": "config_schema.json",
   "web_ui_actions": [
     {
@@ -28,6 +28,12 @@
   "compatible_versions": [">=2.0.0"],
   "license": "GPL-3.0-or-later",
   "versions": [
+    {
+      "version": "1.0.8",
+      "released": "2026-12-13",
+      "ledmatrix_min_version": "2.0.0",
+      "notes": "Set the normal plugin rotation display duration to 15 seconds by default and expose it as a setting."
+    },
     {
       "version": "1.0.7",
       "released": "2026-12-13",
