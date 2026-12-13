@@ -245,8 +245,6 @@ class NewYearsTrackerPlugin(BasePlugin):
         # and landmark. Keep both countdown and greeting on a single line.
         draw = ImageDraw.Draw(canvas)
         line = self._display_text
-        if self._display_text != GREETING_TEXT:
-            line = f"{self._display_text} TILL NEW YEAR"
         bounds = draw.textbbox((0, 0), line, font=self._greeting_font)
         text_width = bounds[2] - bounds[0]
         text_height = bounds[3] - bounds[1]
@@ -268,15 +266,19 @@ class NewYearsTrackerPlugin(BasePlugin):
             self._display_text = GREETING_TEXT
             return
 
-        # Round up so 00:00:01 remains visible until the target instant, then
-        # show the greeting at or after London midnight.
-        seconds_left = max(1, ceil(remaining))
-        days, remainder = divmod(seconds_left, 24 * 60 * 60)
-        hours, remainder = divmod(remainder, 60 * 60)
+        day_seconds = 24 * 60 * 60
+        if remaining >= day_seconds:
+            days_left = ceil(remaining / day_seconds)
+            unit = "DAY" if days_left == 1 else "DAYS"
+            self._display_text = f"{days_left} {unit} TILL NEW YEAR"
+            return
+
+        # Show hours/minutes/seconds for the final day. Clamp the rounded
+        # value so a just-under-24-hour countdown starts at 23:59:59.
+        seconds_left = min(day_seconds - 1, max(1, ceil(remaining)))
+        hours, remainder = divmod(seconds_left, 60 * 60)
         minutes, seconds = divmod(remainder, 60)
-        self._display_text = (
-            f"{days:02d}D:{hours:02d}H:{minutes:02d}M:{seconds:02d}S"
-        )
+        self._display_text = f"{hours:02d}H:{minutes:02d}M:{seconds:02d}S TILL NEW YEAR"
 
     @staticmethod
     def _active_rotation_window_end(now_utc):
