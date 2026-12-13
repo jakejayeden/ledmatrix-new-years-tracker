@@ -241,28 +241,18 @@ class NewYearsTrackerPlugin(BasePlugin):
         # restores the original landmark pixels above the fireworks.
         canvas.alpha_composite(self.masked_foreground)
 
-        # Draw the countdown (and its caption) last so it stays above every
-        # firework and landmark. After midnight, keep the greeting on one line.
+        # Draw the countdown and caption last so they stay above every firework
+        # and landmark. Keep both countdown and greeting on a single line.
         draw = ImageDraw.Draw(canvas)
-        lines = [self._display_text]
+        line = self._display_text
         if self._display_text != GREETING_TEXT:
-            lines.append("TILL NEW YEAR")
-        metrics = [
-            draw.textbbox((0, 0), line, font=self._greeting_font)
-            for line in lines
-        ]
-        line_gap = 3
-        total_height = sum(bounds[3] - bounds[1] for bounds in metrics)
-        total_height += line_gap * (len(lines) - 1)
-        top = max(0, (CANVAS_SIZE[1] - total_height) // 2)
-        for line, bounds in zip(lines, metrics):
-            text_width = bounds[2] - bounds[0]
-            x = max(0, (CANVAS_SIZE[0] - text_width) // 2 - bounds[0])
-            y = top - bounds[1]
-            draw.text(
-                (x, y), line, fill=(255, 255, 255, 255), font=self._greeting_font
-            )
-            top += bounds[3] - bounds[1] + line_gap
+            line = f"{self._display_text} TILL NEW YEAR"
+        bounds = draw.textbbox((0, 0), line, font=self._greeting_font)
+        text_width = bounds[2] - bounds[0]
+        text_height = bounds[3] - bounds[1]
+        x = max(0, (CANVAS_SIZE[0] - text_width) // 2 - bounds[0])
+        y = max(0, (CANVAS_SIZE[1] - text_height) // 2 - bounds[1])
+        draw.text((x, y), line, fill=(255, 255, 255, 255), font=self._greeting_font)
         return canvas
 
     def update(self):
