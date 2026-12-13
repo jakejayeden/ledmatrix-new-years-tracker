@@ -251,7 +251,7 @@ class NewYearsTrackerPlugin(BasePlugin):
             draw.textbbox((0, 0), line, font=self._greeting_font)
             for line in lines
         ]
-        line_gap = 1
+        line_gap = 3
         total_height = sum(bounds[3] - bounds[1] for bounds in metrics)
         total_height += line_gap * (len(lines) - 1)
         top = max(0, (CANVAS_SIZE[1] - total_height) // 2)
