@@ -3,7 +3,8 @@
 A five-block timeline for a 256x32 LEDMatrix display. Each block shows a
 landmark over the shared night-sky background and plays its own firework loop.
 After the fireworks are composited, the matching mask restores the original
-landmark pixels in front of them.
+landmark pixels in front of them. A white **HAPPY NEW YEAR, 2027** greeting is
+drawn last, centered in the upper sky.
 
 Block order, left to right:
 
