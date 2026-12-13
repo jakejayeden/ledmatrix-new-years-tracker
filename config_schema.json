@@ -9,6 +9,13 @@
       "default": false,
       "description": "Enable the New Year's Tracker display."
     },
+    "display_duration": {
+      "type": "number",
+      "default": 15,
+      "minimum": 1,
+      "maximum": 300,
+      "description": "How long to show this plugin during normal rotation, in seconds."
+    },
     "firework_speed": {
       "type": "number",
       "default": 1.0,
