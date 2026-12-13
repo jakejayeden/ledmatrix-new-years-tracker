@@ -39,10 +39,11 @@ The plugin checks the Pi's system clock each second. Keep network time sync
 enabled for accurate activation. These are the fixed offsets requested for
 this event; daylight-saving changes are not applied.
 
-The **Run Firework Test** button in the plugin settings reveals a new panel
-every three seconds, moving from Sydney on the right to Hawaii on the left.
-The activations build up during the 15-second preview, then the real schedule
-continues to control which fireworks are visible.
+The **Run Firework Test** button in the plugin settings previews one panel at
+a time, every three seconds, moving from Sydney on the right to Hawaii on the
+left. It uses a monotonic clock and advances on rendered frames, so timing is
+independent of the once-per-second countdown refresh. After the 15-second
+preview, the real schedule controls which fireworks are visible again.
 
 ## Assets
 
