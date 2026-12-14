@@ -271,7 +271,9 @@ class NewYearsTrackerPlugin(BasePlugin):
 
         day_seconds = 24 * 60 * 60
         if remaining >= day_seconds:
-            days_left = ceil(remaining / day_seconds)
+            # Count complete 24-hour periods, rather than rounding a partial
+            # day up (which made 17 days plus a few hours display as 18).
+            days_left = int(remaining // day_seconds)
             unit = "DAY" if days_left == 1 else "DAYS"
             self._display_text = f"{days_left} {unit} TILL NEW YEAR"
             return
