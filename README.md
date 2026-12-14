@@ -13,7 +13,8 @@ stay aligned to the system clock instead of decrementing a stored timer. Keep
 network time sync enabled on the Pi.
 
 The countdown and greeting use the display manager's small font, warm-white
-text, and a subtle black shadow to match the Christmas Tracker.
+text, and a subtle black shadow to match the Christmas Tracker. Text is
+horizontally centered at the top with a one-pixel margin.
 
 Block order, left to right:
 
