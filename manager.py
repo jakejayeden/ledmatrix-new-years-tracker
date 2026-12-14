@@ -250,9 +250,8 @@ class NewYearsTrackerPlugin(BasePlugin):
             font = getattr(self.display_manager, "extra_small_font", None) or ImageFont.load_default()
             bounds = draw.textbbox((0, 0), line, font=font)
             text_width = bounds[2] - bounds[0]
-        text_height = bounds[3] - bounds[1]
         x = max(0, (CANVAS_SIZE[0] - text_width) // 2 - bounds[0])
-        y = max(0, (CANVAS_SIZE[1] - text_height) // 2 - bounds[1])
+        y = 1 - bounds[1]
         draw.text((x + 1, y + 1), line, font=font, fill=(0, 0, 0, 220))
         draw.text((x, y), line, font=font, fill=(255, 249, 229, 255))
         return canvas
