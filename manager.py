@@ -58,7 +58,6 @@ class NewYearsTrackerPlugin(BasePlugin):
         self._timezone = self._load_timezone()
         self._new_year = datetime(2027, 1, 1, 0, 0, 0, tzinfo=self._timezone)
         self._display_text = COUNTDOWN_PLACEHOLDER
-        self._greeting_font = ImageFont.load_default()
         self._active_fireworks = [False] * LANDMARK_COUNT
         self._test_marker_signature = None
         self._test_started_at = None
@@ -241,16 +240,21 @@ class NewYearsTrackerPlugin(BasePlugin):
         # restores the original landmark pixels above the fireworks.
         canvas.alpha_composite(self.masked_foreground)
 
-        # Draw the countdown and caption last so they stay above every firework
-        # and landmark. Keep both countdown and greeting on a single line.
-        draw = ImageDraw.Draw(canvas)
+        # Match the Christmas Tracker's centered warm-white text and shadow.
+        draw = ImageDraw.Draw(canvas, "RGBA")
         line = self._display_text
-        bounds = draw.textbbox((0, 0), line, font=self._greeting_font)
+        font = getattr(self.display_manager, "small_font", None) or ImageFont.load_default()
+        bounds = draw.textbbox((0, 0), line, font=font)
         text_width = bounds[2] - bounds[0]
+        if text_width > CANVAS_SIZE[0] - 20:
+            font = getattr(self.display_manager, "extra_small_font", None) or ImageFont.load_default()
+            bounds = draw.textbbox((0, 0), line, font=font)
+            text_width = bounds[2] - bounds[0]
         text_height = bounds[3] - bounds[1]
         x = max(0, (CANVAS_SIZE[0] - text_width) // 2 - bounds[0])
         y = max(0, (CANVAS_SIZE[1] - text_height) // 2 - bounds[1])
-        draw.text((x, y), line, fill=(255, 255, 255, 255), font=self._greeting_font)
+        draw.text((x + 1, y + 1), line, font=font, fill=(0, 0, 0, 220))
+        draw.text((x, y), line, font=font, fill=(255, 249, 229, 255))
         return canvas
 
     def update(self):
