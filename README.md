@@ -12,6 +12,9 @@ the Pi's system clock while each display frame is rendered, so its seconds
 stay aligned to the system clock instead of decrementing a stored timer. Keep
 network time sync enabled on the Pi.
 
+The countdown and greeting use the display manager's small font, warm-white
+text, and a subtle black shadow to match the Christmas Tracker.
+
 Block order, left to right:
 
 1. Hawaii / Diamond Head - firework `i1`
