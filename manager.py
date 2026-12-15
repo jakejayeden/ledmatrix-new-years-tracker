@@ -195,6 +195,13 @@ class NewYearsTrackerPlugin(BasePlugin):
             mask = self._open_canvas_asset(
                 "background-mask.webp", Image.Resampling.NEAREST
             ).convert("L")
+            # Flatten small WebP colour shifts in the dark sky only.
+            pixels = self.background.load()
+            for y in range(self.background.height):
+                for x in range(self.background.width):
+                    r, g, b, alpha = pixels[x, y]
+                    if mask.getpixel((x, y)) < 16 and r <= 5 and abs(g - 33) <= 4 and abs(b - 75) <= 6:
+                        pixels[x, y] = (0, 33, 75, alpha)
             self.masked_foreground = self.background.copy()
             self.masked_foreground.putalpha(mask)
 
@@ -408,6 +415,11 @@ class NewYearsTrackerPlugin(BasePlugin):
                 fill=(0, 0, 0),
             )
             draw.text((2, max(0, target.height // 2 - 4)), "ASSETS?", fill=(255, 90, 60))
+            self.display_manager.update_display()
+            return
+
+        if self.config.get("solid_sky_diagnostic", False):
+            target.paste(Image.new("RGB", target.size, (0, 33, 75)).convert(target.mode))
             self.display_manager.update_display()
             return
 
