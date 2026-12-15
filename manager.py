@@ -23,6 +23,12 @@ except ImportError:  # pragma: no cover - only for older Python runtimes
 
 
 CANVAS_SIZE = (256, 32)
+SKY_COLOURS = {
+    "Original": (0, 33, 75),
+    "Darker": (0, 24, 55),
+    "Lighter": (0, 43, 96),
+    "Bright": (0, 55, 124),
+}
 LANDMARK_COUNT = 5
 BLOCK_BOUNDARIES = (0, 51, 102, 154, 205, 256)
 FIREWORK_FILENAMES = ("i1.gif", "i2.gif", "i3.gif", "i4.gif", "i5.gif")
@@ -196,12 +202,14 @@ class NewYearsTrackerPlugin(BasePlugin):
                 "background-mask.webp", Image.Resampling.NEAREST
             ).convert("L")
             # Flatten small WebP colour shifts in the dark sky only.
+            self._sky_mask = Image.new("L", self.background.size)
             pixels = self.background.load()
             for y in range(self.background.height):
                 for x in range(self.background.width):
                     r, g, b, alpha = pixels[x, y]
                     if mask.getpixel((x, y)) < 16 and r <= 5 and abs(g - 33) <= 4 and abs(b - 75) <= 6:
-                        pixels[x, y] = (0, 33, 75, alpha)
+                        self._sky_mask.putpixel((x, y), 255)
+                        pixels[x, y] = (*SKY_COLOURS["Original"], alpha)
             self.masked_foreground = self.background.copy()
             self.masked_foreground.putalpha(mask)
 
@@ -233,6 +241,9 @@ class NewYearsTrackerPlugin(BasePlugin):
         ]
         self._apply_test_sequence(time.monotonic())
         canvas = self.background.copy()
+        shade = self.config.get("sky_colour", "Original")
+        if shade in SKY_COLOURS and shade != "Original":
+            canvas.paste((*SKY_COLOURS[shade], 255), (0, 0), self._sky_mask)
 
         for index, animation in enumerate(self.firework_animations):
             if not self._active_fireworks[index]:
@@ -419,7 +430,15 @@ class NewYearsTrackerPlugin(BasePlugin):
             return
 
         if self.config.get("solid_sky_diagnostic", False):
-            target.paste(Image.new("RGB", target.size, (0, 33, 75)).convert(target.mode))
+            shade = self.config.get("sky_colour", "Original")
+            sample = Image.new("RGB", target.size, SKY_COLOURS.get(shade, SKY_COLOURS["Original"]))
+            if shade == "Compare":
+                count = len(SKY_COLOURS)
+                for i, colour in enumerate(SKY_COLOURS.values()):
+                    left = i * target.width // count
+                    right = (i + 1) * target.width // count
+                    sample.paste(colour, (left, 0, right, target.height))
+            target.paste(sample.convert(target.mode))
             self.display_manager.update_display()
             return
 
