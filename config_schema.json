@@ -16,6 +16,13 @@
       "maximum": 300,
       "description": "How long to show this plugin during normal rotation, in seconds."
     },
+    "sky_colour": {
+      "type": "string",
+      "title": "Sky colour",
+      "enum": ["Original", "Darker", "Lighter", "Bright", "Compare"],
+      "default": "Original",
+      "description": "With Solid sky diagnostic enabled, Compare shows Original, Darker, Lighter and Bright from left to right. Choose a shade and disable the diagnostic to use it in the scene."
+    },
     "solid_sky_diagnostic": {
       "type": "boolean",
       "title": "Solid sky diagnostic",
