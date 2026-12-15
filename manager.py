@@ -213,19 +213,25 @@ class NewYearsTrackerPlugin(BasePlugin):
 
             # Scatter fixed single-pixel stars once, leaving space around each one.
             rng = random.Random(2027)
-            candidates = [(x, y) for y in range(1, 23) for x in range(1, 255)
-                          if self._sky_mask.getpixel((x, y))]
-            rng.shuffle(candidates)
             stars = []
-            for x, y in candidates:
-                if any((x - sx)**2 + (y - sy)**2 < 25 for sx, sy in stars):
-                    continue
-                stars.append((x, y))
-                pixels[x, y] = rng.choice(((45, 78, 123, 255), (70, 105, 150, 255),
-                                           (110, 143, 185, 255)))
-                self._sky_mask.putpixel((x, y), 0)
-                if len(stars) == 48:
-                    break
+            colours = ((45, 78, 123, 255), (70, 105, 150, 255), (110, 143, 185, 255))
+
+            def scatter(rows, count, spacing):
+                candidates = [(x, y) for y in rows for x in range(1, CANVAS_SIZE[0] - 1)
+                              if self._sky_mask.getpixel((x, y))]
+                rng.shuffle(candidates)
+                for x, y in candidates:
+                    if any((x - sx)**2 + (y - sy)**2 < spacing**2 for sx, sy in stars):
+                        continue
+                    stars.append((x, y))
+                    pixels[x, y] = rng.choice(colours)
+                    self._sky_mask.putpixel((x, y), 0)
+                    count -= 1
+                    if not count:
+                        break
+
+            scatter(range(1, 23), 48, 5)
+            scatter(range(17, 30), 24, 4)
             self.masked_foreground = self.background.copy()
             self.masked_foreground.putalpha(mask)
 
