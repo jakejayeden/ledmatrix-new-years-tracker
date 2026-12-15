@@ -24,8 +24,8 @@ except ImportError:  # pragma: no cover - only for older Python runtimes
 
 CANVAS_SIZE = (256, 32)
 SKY_COLOURS = {
-    "Original": (0, 33, 75),
-    "Darker": (0, 24, 55),
+    "Original": (0, 16, 36),
+    "Darker": (0, 9, 21),
     "Lighter": (0, 43, 96),
     "Bright": (0, 55, 124),
 }
