@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import random
 import tempfile
 import time
 import uuid
@@ -24,7 +25,7 @@ except ImportError:  # pragma: no cover - only for older Python runtimes
 
 CANVAS_SIZE = (256, 32)
 SKY_COLOURS = {
-    "Original": (0, 16, 36),
+    "Original": (0, 33, 75),
     "Darker": (0, 9, 21),
     "Lighter": (0, 43, 96),
     "Bright": (0, 55, 124),
@@ -201,7 +202,7 @@ class NewYearsTrackerPlugin(BasePlugin):
             mask = self._open_canvas_asset(
                 "background-mask.webp", Image.Resampling.NEAREST
             ).convert("L")
-            # Flatten small WebP colour shifts in the dark sky only.
+            # Keep the original WebP colours unless a sky override is selected.
             self._sky_mask = Image.new("L", self.background.size)
             pixels = self.background.load()
             for y in range(self.background.height):
@@ -209,7 +210,22 @@ class NewYearsTrackerPlugin(BasePlugin):
                     r, g, b, alpha = pixels[x, y]
                     if mask.getpixel((x, y)) < 16 and r <= 5 and abs(g - 33) <= 4 and abs(b - 75) <= 6:
                         self._sky_mask.putpixel((x, y), 255)
-                        pixels[x, y] = (*SKY_COLOURS["Original"], alpha)
+
+            # Scatter fixed single-pixel stars once, leaving space around each one.
+            rng = random.Random(2027)
+            candidates = [(x, y) for y in range(1, 23) for x in range(1, 255)
+                          if self._sky_mask.getpixel((x, y))]
+            rng.shuffle(candidates)
+            stars = []
+            for x, y in candidates:
+                if any((x - sx)**2 + (y - sy)**2 < 25 for sx, sy in stars):
+                    continue
+                stars.append((x, y))
+                pixels[x, y] = rng.choice(((45, 78, 123, 255), (70, 105, 150, 255),
+                                           (110, 143, 185, 255)))
+                self._sky_mask.putpixel((x, y), 0)
+                if len(stars) == 48:
+                    break
             self.masked_foreground = self.background.copy()
             self.masked_foreground.putalpha(mask)
 
